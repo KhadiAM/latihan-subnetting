@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Check, RotateCcw, X } from 'lucide-react';
 import { LEVELS, TYPES, makeQuestion } from './lib/questions';
 import { blockSize, prefixToMask } from './lib/ip';
 
@@ -24,42 +23,41 @@ function save(data) {
 }
 
 const ALL_TYPES = Object.keys(TYPES);
+const pickType = (types) => types[Math.floor(Math.random() * types.length)];
 
-function pickType(types) {
-  return types[Math.floor(Math.random() * types.length)];
-}
+// Komentar guru setelah jawaban benar, bergantian supaya tidak monoton.
+const PRAISE = ['Bagus!', 'Tepat.', 'Betul!', 'Mantap.', 'Rapi sekali.'];
 
-/* ---------- Tabel bantu ---------- */
+/* ---------- Lampiran: tabel bantu ---------- */
 
 function CheatSheet() {
   const rows = [];
   for (let p = 16; p <= 30; p++) rows.push(p);
   return (
-    <details className="card p-5 sm:p-6">
-      <summary className="cursor-pointer font-medium">Tabel bantu /16 sampai /30</summary>
-      <div className="mt-4 overflow-x-auto">
-        <table className="w-full min-w-[26rem] text-left font-mono text-[13px]">
-          <thead className="text-[11px] text-muted">
-            <tr className="border-b border-rule">
-              <th className="py-2 pr-4 font-normal">Prefix</th>
-              <th className="py-2 pr-4 font-normal">Subnet mask</th>
-              <th className="py-2 pr-4 font-normal">Blok</th>
-              <th className="py-2 font-normal">Host</th>
+    <details className="sheet mt-6 py-6 pr-6 sm:pr-10">
+      <summary className="cursor-pointer text-lg font-semibold leading-8">Lampiran: tabel bantu /16 sampai /30</summary>
+      <div className="mt-2 overflow-x-auto">
+        <table className="w-full min-w-[24rem] text-left leading-8">
+          <thead className="text-sm italic text-faint">
+            <tr>
+              <th className="pr-4 font-normal">Prefix</th>
+              <th className="pr-4 font-normal">Subnet mask</th>
+              <th className="pr-4 font-normal">Blok</th>
+              <th className="font-normal">Host</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((p) => {
-              const size = blockSize(p);
               const block = p % 8 === 0 ? 256 : 256 - Number(prefixToMask(p).split('.')[Math.floor(p / 8)]);
-              const octet = ['', 'kedua', 'ketiga', 'keempat'][p % 8 === 0 ? p / 8 : Math.floor(p / 8)] ?? '';
+              const octet = ['', 'ke-2', 'ke-3', 'ke-4'][p % 8 === 0 ? p / 8 : Math.floor(p / 8)] ?? '';
               return (
-                <tr key={p} className="border-b border-rule last:border-0">
-                  <td className="py-1.5 pr-4 text-signal">/{p}</td>
-                  <td className="py-1.5 pr-4">{prefixToMask(p)}</td>
-                  <td className="py-1.5 pr-4 text-muted">
-                    {block} <span className="text-[11px]">(oktet {octet})</span>
+                <tr key={p}>
+                  <td className="pr-4 font-semibold">/{p}</td>
+                  <td className="pr-4">{prefixToMask(p)}</td>
+                  <td className="pr-4">
+                    {block} <span className="text-sm italic text-faint">oktet {octet}</span>
                   </td>
-                  <td className="py-1.5">{(size - 2).toLocaleString('id-ID')}</td>
+                  <td>{(blockSize(p) - 2).toLocaleString('id-ID')}</td>
                 </tr>
               );
             })}
@@ -99,6 +97,7 @@ export default function App() {
   const submit = (answer = value) => {
     if (result || String(answer).trim() === '') return;
     const ok = q.check(answer);
+    setValue(String(answer));
     setResult(ok ? 'right' : 'wrong');
     setStats((s) => {
       const streak = ok ? s.streak + 1 : 0;
@@ -113,101 +112,130 @@ export default function App() {
     next(level, nextTypes);
   };
 
-  const accuracy = stats.total ? Math.round((stats.right / stats.total) * 100) : 0;
+  const number = stats.total + (result ? 0 : 1);
+  const score = stats.total ? Math.round((stats.right / stats.total) * 100) : null;
 
   return (
-    <div className="min-h-screen">
-      <header className="border-b border-rule">
-        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4 sm:px-6">
-          <p className="flex items-center gap-2 font-medium">
-            <span aria-hidden className="block h-2 w-2 rotate-45 bg-signal" />
-            Latihan Subnetting
-          </p>
-          <nav className="flex items-center gap-4 text-sm text-muted">
-            <a href={REPO} target="_blank" rel="noreferrer" className="hover:text-ink">
-              Kode sumber
-            </a>
-            <a href={AUTHOR} target="_blank" rel="noreferrer" className="hover:text-ink">
-              Pembuat
-            </a>
-          </nav>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6 md:py-14">
-        <h1 className="max-w-2xl text-3xl font-medium tracking-tight sm:text-4xl">
-          Latih subnetting dengan soal acak dan pembahasan langkah demi langkah.
-        </h1>
-        <p className="mt-3 max-w-2xl text-muted">
-          Pembahasan memakai metode kelipatan blok, cara cepat yang tidak perlu menulis bilangan biner. Skor tersimpan di
-          browser ini.
+    <div className="min-h-screen px-3 py-6 sm:py-10">
+      <div className="mx-auto max-w-3xl">
+        <p className="mb-3 text-right text-sm italic text-faint">
+          <a href={REPO} target="_blank" rel="noreferrer" className="hover:text-ink hover:underline">
+            kode sumber
+          </a>
+          {' · '}
+          <a href={AUTHOR} target="_blank" rel="noreferrer" className="hover:text-ink hover:underline">
+            pembuat
+          </a>
         </p>
 
-        <div className="mt-10 grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
-          {/* ---------- Soal ---------- */}
-          <section className="card h-fit p-5 sm:p-7" aria-live="polite">
-            <p className="flex flex-wrap items-center gap-2 font-mono text-xs text-muted">
-              <span className="rounded-full border border-rule px-2.5 py-0.5">{LEVELS[level].label}</span>
-              <span>{TYPES[q.type]}</span>
-            </p>
-            <p className="mt-5 break-words font-mono text-2xl sm:text-3xl">{q.prompt}</p>
-            <p className="mt-2 text-muted">{q.ask}</p>
+        <article className="sheet py-8 pr-5 sm:pr-10">
+          {/* ---------- Kepala lembar ---------- */}
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <p className="text-xs uppercase leading-8 tracking-[0.3em] text-faint">Lembar latihan</p>
+              <h1 className="text-3xl font-semibold leading-8 sm:text-4xl">Subnetting IPv4</h1>
+              <p className="mt-2 leading-8">
+                Tingkat:{' '}
+                {Object.entries(LEVELS).map(([k, l], i) => (
+                  <span key={k}>
+                    {i > 0 && <span className="text-faint"> / </span>}
+                    <button
+                      onClick={() => {
+                        setLevel(k);
+                        next(k);
+                      }}
+                      aria-pressed={level === k}
+                      className={level === k ? 'hand rounded-full border-2 border-pen px-2 text-lg text-pen' : 'text-faint hover:text-ink'}
+                    >
+                      {l.label}
+                    </button>
+                  </span>
+                ))}
+              </p>
+              <p className="text-sm italic leading-8 text-faint">{LEVELS[level].note}</p>
+            </div>
+            <div className="grade shrink-0" aria-label={score === null ? 'Belum ada nilai' : `Nilai ${score}`}>
+              <span className="hand text-center leading-none">
+                <span className="block text-2xl font-bold">{score ?? '–'}</span>
+                <span className="text-xs">{stats.right}/{stats.total}</span>
+              </span>
+            </div>
+          </div>
 
-            {q.input === 'yesno' ? (
-              <div className="mt-6 flex gap-3">
-                {['ya', 'tidak'].map((v) => (
+          <p className="mt-2 text-sm italic leading-8 text-faint">
+            Petunjuk: tulis jawaban lalu tekan Enter. Pembahasan muncul setelah dijawab.
+          </p>
+
+          {/* ---------- Soal ---------- */}
+          <section className="mt-8" aria-live="polite">
+            <p className="leading-8">
+              <span className="font-semibold">Soal {number}.</span>{' '}
+              <span className="italic text-faint">{TYPES[q.type]}</span>
+            </p>
+            <p className="mt-2 break-words text-2xl leading-8 sm:text-3xl sm:leading-[4rem]">{q.prompt}</p>
+            <p className="leading-8">{q.ask}</p>
+
+            <div className="relative mt-6 flex flex-wrap items-end gap-x-3 gap-y-2 leading-8">
+              <span>Jawab:</span>
+              {q.input === 'yesno' ? (
+                ['ya', 'tidak'].map((v, i) => (
                   <button
                     key={v}
-                    ref={v === 'ya' ? inputRef : undefined}
+                    ref={i === 0 ? inputRef : undefined}
                     onClick={() => submit(v)}
                     disabled={Boolean(result)}
-                    className="rounded-xl border border-rule px-6 py-3 font-medium capitalize hover:border-ink/40 disabled:opacity-60"
+                    className={`px-2 ${result && value === v ? 'hand rounded-full border-2 border-pen text-xl text-pen' : 'hover:text-pen'}`}
                   >
-                    {v}
+                    {'ab'[i]}. {v}
                   </button>
-                ))}
-              </div>
-            ) : (
-              <form
-                className="mt-6 flex flex-wrap gap-3"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  submit();
-                }}
-              >
-                <input
-                  ref={inputRef}
-                  value={value}
-                  onChange={(e) => setValue(e.target.value)}
-                  readOnly={Boolean(result)}
-                  inputMode={q.input === 'ip' ? 'decimal' : 'numeric'}
-                  autoComplete="off"
-                  spellCheck={false}
-                  placeholder={q.input === 'ip' ? 'contoh: 192.168.1.0' : q.input === 'prefix' ? 'contoh: /24' : 'contoh: 254'}
-                  aria-label="Jawaban"
-                  className="field min-w-0 flex-1 text-base"
-                />
-                {!result && (
-                  <button type="submit" className="rounded-xl bg-ink px-5 py-3 text-sm font-medium text-paper hover:bg-signal">
-                    Periksa
-                  </button>
-                )}
-              </form>
+                ))
+              ) : (
+                <form
+                  className="min-w-0 flex-1"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    submit();
+                  }}
+                >
+                  <input
+                    ref={inputRef}
+                    value={value}
+                    onChange={(e) => setValue(e.target.value)}
+                    readOnly={Boolean(result)}
+                    inputMode={q.input === 'ip' ? 'decimal' : 'numeric'}
+                    autoComplete="off"
+                    spellCheck={false}
+                    aria-label="Jawaban"
+                    className={`answer w-full max-w-sm ${result === 'wrong' ? 'line-through decoration-red decoration-2' : ''}`}
+                  />
+                </form>
+              )}
+
+              {result === 'right' && (
+                <span className="hand -rotate-6 text-4xl font-bold leading-none text-red" aria-label="Benar">
+                  ✓ <span className="text-xl">{PRAISE[stats.total % PRAISE.length]}</span>
+                </span>
+              )}
+              {result === 'wrong' && (
+                <span className="hand -rotate-2 text-xl leading-tight text-red">
+                  ✗ seharusnya <span className="text-2xl font-bold">{q.answer}</span>
+                </span>
+              )}
+            </div>
+
+            {!result && q.input !== 'yesno' && (
+              <button onClick={() => submit()} className="mt-4 leading-8 text-pen underline underline-offset-4 hover:no-underline">
+                Periksa jawaban
+              </button>
             )}
 
             {result && (
-              <div className="mt-6 border-t border-rule pt-6">
-                <p className={`flex items-center gap-2 font-medium ${result === 'right' ? 'text-ok' : 'text-signal'}`}>
-                  {result === 'right' ? <Check className="h-5 w-5" /> : <X className="h-5 w-5" />}
-                  {result === 'right' ? 'Benar.' : 'Belum tepat.'}
-                  <span className="font-normal text-muted">
-                    Jawaban: <span className="font-mono text-ink">{q.answer}</span>
-                  </span>
-                </p>
-                <ol className="mt-4 space-y-2 text-sm leading-relaxed">
+              <div className="mt-8">
+                <p className="hand text-xl leading-8 text-red">Pembahasan:</p>
+                <ol className="leading-8">
                   {q.steps.map((s, i) => (
                     <li key={i} className="flex gap-3">
-                      <span className="font-mono text-xs leading-6 text-muted">{i + 1}</span>
+                      <span className="text-faint">{i + 1})</span>
                       <span>{s}</span>
                     </li>
                   ))}
@@ -215,89 +243,47 @@ export default function App() {
                 <button
                   ref={nextRef}
                   onClick={() => next()}
-                  className="mt-6 inline-flex items-center gap-2 rounded-xl bg-ink px-5 py-3 text-sm font-medium text-paper hover:bg-signal"
+                  className="mt-6 rounded-sm bg-pen px-5 py-2 leading-6 text-paper hover:bg-ink"
                 >
-                  Soal berikutnya <ArrowRight className="h-4 w-4" />
+                  Soal berikutnya →
                 </button>
               </div>
             )}
           </section>
 
-          {/* ---------- Pengaturan & skor ---------- */}
-          <aside className="space-y-6">
-            <div className="card p-5">
-              <h2 className="font-mono text-xs text-muted">Skor</h2>
-              <dl className="mt-3 grid grid-cols-2 gap-3">
-                {[
-                  ['Benar', `${stats.right}/${stats.total}`],
-                  ['Akurasi', `${accuracy}%`],
-                  ['Beruntun', stats.streak],
-                  ['Terbaik', stats.best],
-                ].map(([k, v]) => (
-                  <div key={k}>
-                    <dt className="text-xs text-muted">{k}</dt>
-                    <dd className="text-xl font-medium">{v}</dd>
-                  </div>
-                ))}
-              </dl>
+          {/* ---------- Catatan nilai & pilihan soal ---------- */}
+          <section className="mt-12 grid gap-8 sm:grid-cols-2">
+            <div>
+              <h2 className="font-semibold leading-8">Catatan nilai</h2>
+              <p className="leading-8">
+                Benar {stats.right} dari {stats.total} soal.
+              </p>
+              <p className="leading-8">
+                Beruntun sekarang {stats.streak}, terbaik {stats.best}.
+              </p>
               <button
                 onClick={() => setStats({ right: 0, total: 0, streak: 0, best: 0 })}
-                className="mt-4 inline-flex items-center gap-1.5 text-xs text-muted hover:text-signal"
+                className="text-sm italic leading-8 text-faint underline-offset-4 hover:text-red hover:underline"
               >
-                <RotateCcw className="h-3.5 w-3.5" /> Atur ulang skor
+                hapus nilai
               </button>
             </div>
+            <fieldset>
+              <legend className="font-semibold leading-8">Jenis soal yang keluar</legend>
+              {ALL_TYPES.map((t) => (
+                <label key={t} className="flex items-center gap-2 leading-8">
+                  <input type="checkbox" checked={types.includes(t)} onChange={() => toggleType(t)} className="h-4 w-4 accent-[var(--pen)]" />
+                  {TYPES[t]}
+                </label>
+              ))}
+            </fieldset>
+          </section>
+        </article>
 
-            <div className="card p-5">
-              <h2 className="font-mono text-xs text-muted">Tingkat</h2>
-              <div className="mt-3 grid grid-cols-3 gap-1 rounded-xl border border-rule p-1">
-                {Object.entries(LEVELS).map(([k, l]) => (
-                  <button
-                    key={k}
-                    onClick={() => {
-                      setLevel(k);
-                      next(k);
-                    }}
-                    aria-pressed={level === k}
-                    className={`rounded-lg py-1.5 text-sm ${level === k ? 'bg-ink text-paper' : 'text-muted hover:text-ink'}`}
-                  >
-                    {l.label}
-                  </button>
-                ))}
-              </div>
-              <p className="mt-2 text-xs text-muted">{LEVELS[level].note}</p>
+        <CheatSheet />
 
-              <h2 className="mt-5 font-mono text-xs text-muted">Jenis soal</h2>
-              <ul className="mt-2 space-y-1.5">
-                {ALL_TYPES.map((t) => (
-                  <li key={t}>
-                    <label className="flex items-center gap-2 text-sm">
-                      <input
-                        type="checkbox"
-                        checked={types.includes(t)}
-                        onChange={() => toggleType(t)}
-                        className="h-4 w-4 accent-[var(--signal)]"
-                      />
-                      {TYPES[t]}
-                    </label>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </aside>
-        </div>
-
-        <div className="mt-6">
-          <CheatSheet />
-        </div>
-      </main>
-
-      <footer className="border-t border-rule">
-        <div className="mx-auto flex max-w-5xl flex-wrap justify-between gap-2 px-4 py-5 font-mono text-xs text-muted sm:px-6">
-          <span>Latihan Subnetting · Khadi Akbar Mulyadi</span>
-          <span>Soal dibuat acak di browser, tidak ada data yang dikirim.</span>
-        </div>
-      </footer>
+        <p className="mt-6 text-center text-sm italic text-faint">Latihan Subnetting, disusun oleh Khadi Akbar Mulyadi</p>
+      </div>
     </div>
   );
 }

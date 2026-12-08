@@ -1,92 +1,95 @@
 @import "tailwindcss";
 
+/* Kertas ujian: garis biru tipis, margin merah, tinta biru, koreksi tinta merah. */
 :root {
-  --paper: #f3f1ec;
-  --ink: #17160f;
-  --muted: #6d695f;
-  --rule: #d8d4ca;
-  --signal: #b83a18;
-  --ok: #2f7a4c;
-  --raised: #ebe8e1;
-  --card: #fbfaf7;
-  --card-shadow: 0 1px 0 rgb(23 22 15 / 0.03), 0 18px 40px -26px rgb(23 22 15 / 0.35);
+  --paper: #fbf9f1;
+  --rule: #d5dfeb;
+  --margin: #e7a3a0;
+  --ink: #1f2a44;
+  --pen: #1f3f99;
+  --red: #c8352b;
+  --faint: #6b7183;
   color-scheme: light;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #111110;
-    --ink: #ebe9e3;
-    --muted: #8f8b82;
-    --rule: #2a2926;
-    --signal: #ff7247;
-    --ok: #6cc893;
-    --raised: #1a1a18;
-    --card: #181816;
-    --card-shadow: inset 0 1px 0 rgb(255 255 255 / 0.03), 0 18px 40px -22px rgb(0 0 0 / 0.75);
-    color-scheme: dark;
-  }
 }
 
 @theme inline {
   --color-paper: var(--paper);
-  --color-ink: var(--ink);
-  --color-muted: var(--muted);
   --color-rule: var(--rule);
-  --color-signal: var(--signal);
-  --color-ok: var(--ok);
-  --color-raised: var(--raised);
-  --color-card: var(--card);
-  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --color-margin: var(--margin);
+  --color-ink: var(--ink);
+  --color-pen: var(--pen);
+  --color-red: var(--red);
+  --color-faint: var(--faint);
+  --font-serif: "Source Serif 4", Georgia, serif;
+  --font-hand: "Kalam", "Comic Neue", cursive;
 }
 
 html,
 body {
-  background: var(--paper);
+  background: #ece8dc;
   color: var(--ink);
-  font-family: var(--font-sans);
+  font-family: var(--font-serif);
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
 
 ::selection {
-  background: var(--signal);
-  color: var(--paper);
+  background: #f6e27a;
 }
 
 @layer base {
   :focus-visible {
-    outline: 2px solid var(--signal);
+    outline: 2px solid var(--pen);
     outline-offset: 2px;
   }
 }
 
-.card {
-  background: var(--card);
-  border: 1px solid var(--rule);
-  border-radius: 1rem;
-  box-shadow: var(--card-shadow);
+/* Lembar kertas bergaris dengan margin merah di kiri. */
+.sheet {
+  --m: 1.75rem;
+  position: relative;
+  padding-left: calc(var(--m) + 1.1rem);
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(to right, transparent var(--m), var(--margin) var(--m), var(--margin) calc(var(--m) + 1px), transparent calc(var(--m) + 1px)),
+    repeating-linear-gradient(to bottom, transparent 0 calc(2rem - 1px), var(--rule) calc(2rem - 1px) 2rem);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 12px 30px -18px rgb(31 42 68 / 0.45);
 }
 
-.field {
-  width: 100%;
-  border: 1px solid var(--rule);
-  border-radius: 0.6rem;
-  background: var(--paper);
-  padding: 0.5rem 0.65rem;
-  font-family: var(--font-mono);
-  font-size: 0.875rem;
+.hand {
+  font-family: var(--font-hand);
+}
+
+@media (min-width: 640px) {
+  .sheet { --m: 3.25rem; }
+}
+
+/* Isian jawaban: garis tulis, tinta biru. */
+.answer {
+  border: 0;
+  border-bottom: 2px solid var(--ink);
+  background: transparent;
+  color: var(--pen);
+  font-family: var(--font-hand);
+  font-size: 1.5rem;
+  padding: 0 0.25rem;
   outline: none;
-  transition: border-color 0.15s;
 }
 
-.field:focus {
-  border-color: var(--signal);
+.answer:focus {
+  border-bottom-color: var(--pen);
 }
 
-.field[aria-invalid='true'] {
-  border-color: var(--signal);
-  background: color-mix(in srgb, var(--signal) 8%, var(--paper));
+/* Lingkaran nilai ala guru. */
+.grade {
+  display: grid;
+  place-items: center;
+  width: 4.75rem;
+  height: 4.75rem;
+  border: 2.5px solid var(--red);
+  border-radius: 50% 48% 52% 46%;
+  color: var(--red);
+  transform: rotate(-8deg);
 }
 
 @media (prefers-reduced-motion: reduce) {

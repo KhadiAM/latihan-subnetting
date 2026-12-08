@@ -66,4 +66,4 @@ GitHub Pages lewat [`.github/workflows/pages.yml`](.github/workflows/pages.yml).
 
 ## Teknologi
 
-React 19, Vite, Tailwind CSS, Vitest.
+React 19, Vite, Tailwind CSS, Vitest. Font: Source Serif 4 dan Kalam (untuk koreksi tinta merah).
